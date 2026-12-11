@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hitman Agency</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@600;900&display=swap" rel="stylesheet">
+
+<style>
+/* ============ VARIABLES ============ */
+:root{
+  --bg:#050505;
+  --red:#ff2a55;
+  --red-2:#ff5c7a;
+  --text:#f4f4f8;
+  --muted:#b9bbc9;
+
+  --w:110px;      /* width of each nav link */
+  --h:46px;       /* height of each nav link */
+  --gap:4px;
+  --pad:9px;
+
+  /* red round cursor */
+  --cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%23ff2a55' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23ff2a55'/%3E%3C/svg%3E") 16 16, auto;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;cursor:var(--cursor)}
+a{cursor:var(--cursor)}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Titillium Web',system-ui,sans-serif;
+}
+
+/* ============ RED ANIMATED BACKGROUND ============ */
+.bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.bg::before{
+  content:"";position:absolute;width:140%;height:140%;top:-20%;left:-20%;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(220,20,40,.35), transparent 40%),
+    radial-gradient(circle at 80% 70%, rgba(140,0,20,.40), transparent 45%),
+    radial-gradient(circle at 50% 50%, rgba(255,255,255,.04), transparent 50%);
+  animation:glow 8s ease-in-out infinite alternate;
+}
+@keyframes glow{
+  0%  {transform:translate(-4%,-3%) scale(1)}
+  100%{transform:translate(4%,3%) scale(1.15)}
+}
+.grid{
+  position:absolute;inset:-50% -50% 0 -50%;top:40%;
+  background-image:
+    linear-gradient(rgba(255,30,50,.18) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,30,50,.18) 1px, transparent 1px);
+  background-size:60px 60px;
+  transform:perspective(500px) rotateX(60deg);
+  transform-origin:center top;
+  animation:gridMove 2s linear infinite;
+  mask-image:linear-gradient(to bottom, transparent, #000 40%, #000);
+  -webkit-mask-image:linear-gradient(to bottom, transparent, #000 40%, #000);
+}
+@keyframes gridMove{from{background-position:0 0}to{background-position:0 60px}}
+.particles span{
+  position:absolute;bottom:-10px;width:3px;height:3px;
+  background:#ff2a3d;border-radius:50%;box-shadow:0 0 8px #ff2a3d;
+  opacity:0;animation:rise linear infinite;
+}
+@keyframes rise{
+  0%  {transform:translateY(0);opacity:0}
+  10% {opacity:1}
+  100%{transform:translateY(-105vh);opacity:0}
+}
+.scanlines{position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0, rgba(0,0,0,0) 2px, rgba(0,0,0,.25) 3px)}
+.vignette{position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(circle, transparent 40%, rgba(0,0,0,.85) 100%)}
+
+/* ============ LOADING (hides itself after 3.3s) ============ */
+.loader{
+  position:fixed;inset:0;z-index:2000;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:20px;gap:40px;
+  animation:loaderOut .8s ease 3.3s forwards;
+}
+@keyframes loaderOut{to{opacity:0;transform:scale(1.08);visibility:hidden}}
+.loader small{display:block;letter-spacing:12px;font-size:14px;
+  color:#ff2a3d;text-transform:uppercase;margin-bottom:14px}
+.loader h1{font-size:clamp(34px,8vw,88px);font-weight:900;text-transform:uppercase;
+  letter-spacing:6px;line-height:1.1;text-shadow:0 0 25px rgba(255,42,61,.7)}
+.loader h1 span{color:#ff2a3d}
+.loading{width:min(420px,80vw)}
+.loading .row{display:flex;justify-content:space-between;align-items:baseline;
+  margin-bottom:10px;font-size:12px;letter-spacing:6px;text-transform:uppercase;color:#aaa}
+.loading .row b{font-size:28px;letter-spacing:2px;color:#fff;
+  text-shadow:0 0 12px rgba(255,42,61,.9)}
+.bar{height:5px;background:rgba(255,255,255,.12);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0%;
+  background:linear-gradient(90deg,#8a0010,#ff2a3d);box-shadow:0 0 12px #ff2a3d}
+
+/* the whole website stays hidden during the loading, then appears */
+.site{
+  position:relative;z-index:2;
+  opacity:0;visibility:hidden;
+  animation:appear 1s ease 3.3s forwards;
+}
+@keyframes appear{to{opacity:1;visibility:visible}}
+
+/* ============ FIX HIGHLIGHT (yna7i el mourab3 el azra9) ============ */
+*{
+  -webkit-tap-highlight-color:transparent;  /* yna7i el azra9 wa9t tenzel 3al link */
+}
+.nav-pill,
+.nav-pill a{
+  -webkit-touch-callout:none;
+  -webkit-user-select:none;
+  user-select:none;                          /* yamna3 el selection 3al ktiba */
+  outline:none;
+}
+
+/* ============ SCROLL PROGRESS BAR ============ */
+.scroll-progress{
+  position:fixed;top:0;left:0;height:3px;width:100%;
+  background:linear-gradient(90deg,var(--red),var(--red-2));
+  box-shadow:0 0 14px var(--red);
+  transform:scaleX(0);
+  transform-origin:left;
+  z-index:1100;
+}
+
+/* ============ NAVBAR ============ */
+.navbar{
+  position:fixed;top:22px;left:0;right:0;
+  display:flex;justify-content:center;
+  pointer-events:none;
+  z-index:1000;
+}
+.nav-pill{
+  pointer-events:auto;
+  position:relative;
+  display:flex;gap:var(--gap);
+  padding:var(--pad);
+  border-radius:999px;
+  background:rgba(30,32,44,.62);
+  border:1.5px solid rgba(255,255,255,.3);
+  backdrop-filter:blur(16px) saturate(150%);
+  -webkit-backdrop-filter:blur(16px) saturate(150%);
+  box-shadow:0 14px 36px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.12);
+}
+
+/* red pill that slides to the clicked link */
+.nav-indicator{
+  position:absolute;
+  top:0;left:0;
+  width:var(--w);height:var(--h);
+  border-radius:999px;
+  background:linear-gradient(135deg,var(--red),var(--red-2));
+  box-shadow:0 0 22px rgba(255,42,85,.6), inset 0 1px 0 rgba(255,255,255,.4);
+  transform:translateX(calc(var(--i,0) * (var(--w) + var(--gap))));
+  transition:transform .55s cubic-bezier(.65,0,.35,1);
+}
+
+.nav-pill a{
+  position:relative;z-index:1;
+  width:var(--w);height:var(--h);line-height:var(--h);
+  text-align:center;
+  border-radius:999px;
+  color:var(--muted);
+  text-decoration:none;
+  font-weight:600;
+  font-size:1rem;
+  letter-spacing:.04em;
+  transition:color .25s;
+}
+.nav-pill a:hover{color:#fff}
+
+/* which link is active + where the red pill goes (no JS: uses :target) */
+body:has(#about:target){--i:1}
+body:has(#services:target){--i:2}
+body:has(#contact:target){--i:3}
+
+body:not(:has(:target)) .nav-pill a[href="#home"],
+body:has(#home:target)     .nav-pill a[href="#home"],
+body:has(#about:target)    .nav-pill a[href="#about"],
+body:has(#services:target) .nav-pill a[href="#services"],
+body:has(#contact:target)  .nav-pill a[href="#contact"]{
+  color:#fff;font-weight:900;
+}
+
+/* active link (driven by JS, works on every browser) */
+.nav-pill a.active{color:#fff !important;font-weight:900 !important}
+.nav-pill a:not(.active){color:var(--muted) !important;font-weight:600 !important}
+.nav-pill a:not(.active):hover{color:#fff !important}
+
+/* ============ NAVBAR UPGRADE ============ */
+.nav-pill{align-items:center}
+.links{position:relative;display:flex;gap:var(--gap)}
+.nav-pill a.brand{
+  width:var(--h);height:var(--h);line-height:1;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--red);
+  transition:transform .6s cubic-bezier(.65,0,.35,1), color .25s, filter .25s;
+}
+.nav-pill a.brand svg{width:26px;height:26px}
+.nav-pill a.brand:hover{transform:rotate(90deg);filter:drop-shadow(0 0 8px var(--red))}
+.nav-sep{width:1px;height:24px;margin:0 6px;background:rgba(255,255,255,.18)}
+.links a .ico{
+  width:16px;height:16px;margin-right:6px;vertical-align:-3px;
+  transition:transform .25s;
+}
+.links a:hover .ico{transform:translateY(-2px) scale(1.15)}
+.links a:not(.active):hover{background:rgba(255,42,85,.14)}
+.nav-indicator{animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{
+  0%,100%{box-shadow:0 0 18px rgba(255,42,85,.55), inset 0 1px 0 rgba(255,255,255,.4)}
+  50%    {box-shadow:0 0 30px rgba(255,42,85,.9),  inset 0 1px 0 rgba(255,255,255,.4)}
+}
+@media (max-width:560px){
+  .nav-pill a.brand,.nav-sep{display:none}
+  .links a .ico{display:none}
+}
+
+/* ============ HOME / HERO ============ */
+.hero{
+  display:flex;align-items:center;justify-content:center;
+  padding:120px 5vw 60px;text-align:center;
+}
+.hero-inner{max-width:900px}
+.hero-title{
+  font-size:clamp(40px,9vw,104px);font-weight:900;text-transform:uppercase;
+  line-height:1.02;letter-spacing:3px;
+  text-shadow:0 0 30px rgba(255,42,85,.35);
+}
+.hero-title span{
+  color:var(--red);
+  text-shadow:0 0 28px rgba(255,42,85,.85);
+}
+.hero-sub{
+  margin:26px auto 0;max-width:620px;
+  font-size:clamp(1rem,2.2vw,1.2rem);line-height:1.7;color:var(--muted);
+}
+.hero-btns{
+  display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-top:36px;
+}
+.btn{
+  display:inline-block;padding:14px 32px;border-radius:999px;
+  font-weight:900;font-size:1rem;letter-spacing:.08em;text-transform:uppercase;
+  text-decoration:none;
+  transition:transform .25s, box-shadow .25s, background .25s, border-color .25s;
+}
+.btn:hover{transform:translateY(-3px)}
+.btn-primary{
+  color:#fff;
+  background:linear-gradient(135deg,var(--red),var(--red-2));
+  box-shadow:0 0 22px rgba(255,42,85,.55), inset 0 1px 0 rgba(255,255,255,.4);
+}
+.btn-primary:hover{box-shadow:0 0 38px rgba(255,42,85,.9), inset 0 1px 0 rgba(255,255,255,.4)}
+.btn-ghost{
+  color:#fff;background:rgba(255,255,255,.04);
+  border:1.5px solid rgba(255,255,255,.3);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
+.btn-ghost:hover{border-color:var(--red);background:rgba(255,42,85,.12)}
+.hero-stats{
+  display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(22px,5vw,60px);
+  margin-top:56px;padding-top:28px;
+  border-top:1px solid rgba(255,255,255,.1);
+}
+.hero-stats div{display:flex;flex-direction:column;gap:4px}
+.hero-stats b{
+  font-size:clamp(1.6rem,4vw,2.2rem);font-weight:900;color:#fff;
+  text-shadow:0 0 14px rgba(255,42,85,.8);
+}
+.hero-stats small{
+  font-size:.75rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);
+}
+/* entrance (starts when the loading is over) */
+.hero-title,.hero-sub,.hero-btns,.hero-stats{
+  animation:fadeUp .9s cubic-bezier(.2,.7,.2,1) both;
+}
+.hero-title{animation-delay:3.45s}
+.hero-sub{animation-delay:3.65s}
+.hero-btns{animation-delay:3.85s}
+.hero-stats{animation-delay:4.05s}
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(34px)}
+  to  {opacity:1;transform:none}
+}
+
+/* ============ SECTIONS (transparent: the animated background shows through) ============ */
+section{
+  position:relative;z-index:2;
+  min-height:100vh;
+  background:transparent;
+  border-bottom:1px solid rgba(255,255,255,.04);
+}
+
+/* ============ RED RECTANGLE ============ */
+section.has-panel{
+  display:flex;align-items:center;justify-content:center;
+  padding:120px 5vw 60px;
+}
+.panel{
+  position:relative;
+  width:min(920px,100%);
+  min-height:min(62vh,540px);
+  padding:clamp(24px,4vw,52px);
+  border-radius:20px;
+  background:linear-gradient(160deg,rgba(255,42,85,.10),rgba(16,10,16,.7) 55%);
+  border:1.5px solid var(--red);
+  box-shadow:0 0 0 1px rgba(255,42,85,.12),
+             0 0 46px rgba(255,42,85,.28),
+             inset 0 0 70px rgba(255,42,85,.07);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+}
+/* red light line on the top edge */
+.panel::before{
+  content:"";
+  position:absolute;top:-1.5px;left:20px;right:20px;height:3px;
+  border-radius:3px;
+  background:linear-gradient(90deg,transparent,var(--red-2),transparent);
+  box-shadow:0 0 16px var(--red);
+  transform-origin:center;
+}
+/* write your content inside this */
+.panel-content{position:relative;line-height:1.7}
+
+/* ============ CONTACT PROFILE ============ */
+.profile{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
+.profile-title{
+  font-size:clamp(34px,6.5vw,72px);font-weight:900;text-transform:uppercase;
+  letter-spacing:3px;line-height:1.05;color:#fff;
+  text-shadow:0 0 28px rgba(255,42,85,.8);
+}
+.profile-title span{color:var(--red)}
+.profile-info{
+  font-size:clamp(1rem,2.4vw,1.3rem);color:var(--muted);letter-spacing:.04em;
+}
+.profile-info b{color:#fff;font-weight:900}
+.profile-avatar{
+  width:clamp(150px,26vw,220px);height:clamp(150px,26vw,220px);
+  margin:20px 0 6px;border-radius:50%;object-fit:cover;
+  border:3px solid var(--red);
+  box-shadow:0 0 0 6px rgba(255,42,85,.15),0 0 38px rgba(255,42,85,.6);
+  transition:transform .4s, box-shadow .4s;
+}
+.profile-avatar:hover{transform:scale(1.05);box-shadow:0 0 0 6px rgba(255,42,85,.25),0 0 55px rgba(255,42,85,.9)}
+.profile-role{
+  margin-top:6px;padding:8px 22px;border-radius:999px;
+  font-weight:900;font-size:1rem;letter-spacing:.2em;text-transform:uppercase;color:#fff;
+  background:linear-gradient(135deg,var(--red),var(--red-2));
+  box-shadow:0 0 22px rgba(255,42,85,.55), inset 0 1px 0 rgba(255,255,255,.4);
+}
+
+/* ============ SCROLL EFFECTS (CSS only) ============ */
+@supports (animation-timeline: scroll()){
+
+  .scroll-progress{
+    animation:grow linear both;
+    animation-timeline:scroll(root);
+  }
+  .nav-pill{
+    animation:shrink linear both;
+    animation-timeline:scroll(root);
+    animation-range:0 160px;
+  }
+  .panel{
+    animation:reveal linear both;
+    animation-timeline:view();
+    animation-range:entry 5% entry 85%;
+  }
+  .panel::before{
+    animation:line linear both;
+    animation-timeline:view();
+    animation-range:entry 35% entry 100%;
+  }
+}
+
+@keyframes grow{to{transform:scaleX(1)}}
+@keyframes shrink{
+  to{
+    transform:translateY(-8px) scale(.9);
+    background:rgba(14,15,22,.85);
+    border-color:rgba(255,42,85,.65);
+    box-shadow:0 10px 30px rgba(0,0,0,.65), 0 0 24px rgba(255,42,85,.3), inset 0 1px 0 rgba(255,255,255,.08);
+  }
+}
+@keyframes reveal{
+  from{opacity:0;transform:translateY(60px) scale(.93);filter:blur(8px)}
+  to  {opacity:1;transform:none;filter:none}
+}
+@keyframes line{
+  from{transform:scaleX(0)}
+  to  {transform:scaleX(1)}
+}
+
+/* ============ MOBILE ============ */
+@media (max-width:560px){
+  :root{--w:76px;--h:40px;--pad:6px;--gap:2px}
+  .navbar{top:14px}
+  .nav-pill a{font-size:.8rem}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .nav-indicator{transition:none}
+}
+</style>
+</head>
+
+<body>
+
+<!-- red animated background -->
+<div class="bg">
+  <div class="grid"></div>
+  <div class="particles" id="particles"></div>
+</div>
+<div class="scanlines"></div>
+<div class="vignette"></div>
+
+<!-- ============ LOADING ============ -->
+<div class="loader">
+  <div>
+    <small>Access Granted</small>
+    <h1>Welcome To <span>Hitman</span> Agency Website</h1>
+  </div>
+  <div class="loading">
+    <div class="row"><span>Loading</span><b id="percent">0%</b></div>
+    <div class="bar"><i id="fill"></i></div>
+  </div>
+</div>
+
+<!-- ============ WEBSITE (appears after loading) ============ -->
+<div class="site">
+
+<div class="scroll-progress"></div>
+
+<!-- ============ NAVBAR ============ -->
+<nav class="navbar" aria-label="Main">
+  <div class="nav-pill">
+    <a href="#home" class="brand" aria-label="Hitman Agency">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <circle cx="16" cy="16" r="9"/><circle cx="16" cy="16" r="2.5" fill="currentColor" stroke="none"/>
+        <path d="M16 2v7M16 23v7M2 16h7M23 16h7"/>
+      </svg>
+    </a>
+    <span class="nav-sep"></span>
+    <div class="links">
+      <span class="nav-indicator"></span>
+      <a href="#home"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Home</a>
+      <a href="#about"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>About</a>
+      <a href="#services"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5-4 8-8 10-4-2-8-5-8-10V6z"/></svg>Services</a>
+      <a href="#contact"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 7 9-7"/></svg>Contact</a>
+   </div>
+  </div>
+</nav>
+
+<!-- ============ SECTIONS ============ -->
+<section id="home" class="hero">
+  <div class="hero-inner">
+    <h2 class="hero-title">Your Target.<br><span>Our Mission.</span></h2>
+    <p class="hero-sub">We turn your ideas into precise results. Every project is a mission, every result is a target hit.</p>
+    <div class="hero-btns">
+      <a href="#contact" class="btn btn-primary">Contact</a>
+      <a href="#services" class="btn btn-ghost">Our Services</a>
+    </div>
+    <div class="hero-stats">
+      <div><b>50+</b><small>Missions Completed</small></div>
+      <div><b>100%</b><small>Client Satisfaction</small></div>
+      <div><b>24/7</b><small>Support</small></div>
+    </div>
+  </div>
+</section>
+
+<section id="about" class="has-panel">
+  <div class="panel">
+    <div class="panel-content">
+      <h2>Hitman Rules :</h2>
+      <p>1. Always Complete Your Contract,Regardless of circumstances.</p>
+      <p>2. Never Leave HQ Without A Passport.</p>
+      <p>3. Keep Your Identity As A Hitman Secret.</p>
+      <p>4. No Killing Inside The Green Zone.</p>
+      <p>5. Never Kill Without Authorized Contract.</p>
+      <p>6. No Headshot Outside Contracts.</p>
+      <p>7. Never Use OOC Information For IC Contracts.</p>
+      <p>8. No Multiple Contracts Without Supervisor Approval.</p>
+      <p>9. Respect RP Rules And Server Regulations At All Times.</p>
+      <p>10. Return To The HQ After Complited A Contract.</p>
+      <p>11. Do Not Use Agency Resources For Personal Benefit.</p>
+      <p>12. Respect Betray The Agency Or it's Members.</p>
+      <p>13. Never Abuse Your Rank Or Permissions.</p>
+    </div>
+  </div>
+</section>
+
+<section id="services" class="has-panel">
+  <div class="panel">
+    <div class="panel-content">
+      <h2>Hitman Commandes</h2>
+      <p>1. /r To Speak In Radio.</p>
+      <p>2. /Order To Open The Locker</p>
+      <p>3. /Contracts To See All Contracts List</p>
+      <p>4. /takehit To Accept Contract</p>
+      <p>5. /Denyhit To Refuse Contract</p>
+      <p>6. /hfind To Find A Player</p>
+      <p>7. /Noknife To Close Or Open Headshoot</p>
+      <p>8. /plantboomb To Plant Boomb</p>
+      <p>9. /Detonate To Explose Boomb</p>
+      <p>10. /pickupboomb To Pickup Your Boomb</p>
+      <p>11. /Hbandana To Open Fake Bandana</p>
+      <p>12. /hbadge To Open Fake Badge</p>
+      <p>13. /showbadge To Show Fake Badge</p>
+    </div>
+  </div>
+</section>
+
+<section id="contact" class="has-panel">
+  <div class="panel">
+    <div class="panel-content">
+      <div class="profile">
+        <h3 class="profile-title">Discord <span>Account</span></h3>
+        <p class="profile-info">User Account: <b>masterzz._.</b></p>
+        <p class="profile-info">Display Name: <b>Only Masterz</b></p>
+        <img class="profile-avatar" alt="Only Masterz" src="data:image/jpeg;base64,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"/>
+        <span class="profile-role">Website Developer</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div><!-- /site -->
+
+<script>
+  // red particles
+  const box = document.getElementById("particles");
+  for (let i = 0; i < 40; i++) {
+    const s = document.createElement("span");
+    s.style.left = Math.random() * 100 + "%";
+    s.style.animationDuration = (4 + Math.random() * 6) + "s";
+    s.style.animationDelay = (Math.random() * 6) + "s";
+    s.style.transform = "scale(" + (0.5 + Math.random() * 1.5) + ")";
+    box.appendChild(s);
+  }
+
+  // loading 0 -> 100 in 3 seconds
+  const DURATION = 3000;
+  const percent = document.getElementById("percent");
+  const fill = document.getElementById("fill");
+  const start = Date.now();
+  percent.textContent = "0%";
+  fill.style.width = "0%";
+  const timer = setInterval(function () {
+    const p = Math.min((Date.now() - start) / DURATION, 1);
+    const v = Math.round(p * 100);
+    percent.textContent = v + "%";
+    fill.style.width = v + "%";
+    if (p >= 1) clearInterval(timer);
+  }, 30);
+
+  // move the red pill to the current section (click + scroll)
+  const links = document.querySelectorAll(".links a");
+  const ids = ["home", "about", "services", "contact"];
+  function updateNav() {
+    let idx = 0;
+    ids.forEach(function (id, i) {
+      const el = document.getElementById(id);
+      if (el && el.getBoundingClientRect().top <= window.innerHeight * 0.5) idx = i;
+    });
+    document.body.style.setProperty("--i", idx);
+    links.forEach(function (a, i) { a.classList.toggle("active", i === idx); });
+  }
+  window.addEventListener("scroll", updateNav, { passive: true });
+  window.addEventListener("hashchange", function () { setTimeout(updateNav, 50); });
+  links.forEach(function (a) {
+    a.addEventListener("click", function () { setTimeout(updateNav, 700); });
+  });
+  updateNav();
+</script>
+</body>
+</html>
